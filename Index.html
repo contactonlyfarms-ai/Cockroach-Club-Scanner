@@ -1,0 +1,954 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport"
+content="width=device-width,initial-scale=1">
+
+<title>COCKROACH CLUB - QR Scanner</title>
+
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+<style>
+
+* {box-sizing:border-box}
+
+body {
+  margin:0;
+  padding:16px;
+  font-family:Arial,sans-serif;
+  background:#eff6ff;
+  color:#172554;
+}
+
+.container {
+  max-width:650px;
+  margin:auto;
+}
+
+.header {
+  background:#172554;
+  color:white;
+  padding:25px;
+  text-align:center;
+  border-radius:16px;
+  margin-bottom:18px;
+}
+
+.header h1 {margin:0}
+
+.header p {color:#bfdbfe}
+
+.card {
+  background:white;
+  border-radius:15px;
+  padding:20px;
+  margin-bottom:16px;
+  box-shadow:0 4px 18px #17255412;
+}
+
+input,button {
+  width:100%;
+  padding:14px;
+  font-size:16px;
+  border-radius:9px;
+  margin-top:12px;
+}
+
+input {
+  border:1px solid #cbd5e1;
+}
+
+button {
+  border:0;
+  background:#2563eb;
+  color:white;
+  font-weight:bold;
+  cursor:pointer;
+}
+
+button:disabled {opacity:.5}
+
+.secondary {background:#475569}
+
+.danger {background:#b91c1c}
+
+.hidden {display:none!important}
+
+.stats {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:8px;
+}
+
+.stat {
+  text-align:center;
+  background:#eff6ff;
+  padding:14px 5px;
+  border-radius:9px;
+}
+
+.stat strong {
+  display:block;
+  font-size:25px;
+  color:#1d4ed8;
+}
+
+.stat small {font-size:11px}
+
+#reader {
+  width:100%;
+  max-width:420px;
+  margin:15px auto;
+}
+
+.message {
+  padding:13px;
+  border-radius:8px;
+  margin-top:12px;
+  overflow-wrap:anywhere;
+}
+
+.success {
+  background:#dcfce7;
+  color:#166534;
+}
+
+.error {
+  background:#fee2e2;
+  color:#991b1b;
+}
+
+.entry {
+  display:none;
+  position:fixed;
+  inset:0;
+  z-index:10000;
+  min-height:100vh;
+  min-height:100dvh;
+  padding:20px;
+  color:white;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  overflow-y:auto;
+}
+
+.entry.approved {
+  display:flex;
+  background:#15803d;
+}
+
+.entry.duplicate {
+  display:flex;
+  background:#b91c1c;
+}
+
+.entry.invalid {
+  display:flex;
+  background:#b45309;
+}
+
+.entry h1 {
+  font-size:clamp(30px,8vw,48px);
+}
+
+.entry h2,.entry h3 {
+  color:white;
+  overflow-wrap:anywhere;
+}
+
+.symbol {font-size:85px}
+
+.entry button {
+  background:white;
+  color:#172554;
+  max-width:300px;
+}
+
+.footer {
+  text-align:center;
+  font-size:12px;
+  color:#64748b;
+  padding:15px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="header">
+  <h1>🐞 COCKROACH CLUB</h1>
+  <p>VOLUNTEER QR ENTRY SCANNER</p>
+  <strong>OFFICIAL ATTENDANCE SYSTEM</strong>
+</div>
+
+
+<!-- LOGIN -->
+
+<div class="card" id="loginCard">
+
+<h2>Volunteer Login</h2>
+
+<input type="password"
+id="pin"
+placeholder="Enter Volunteer PIN">
+
+<button id="loginButton" onclick="login()">
+LOGIN
+</button>
+
+<div id="loginMessage" class="hidden"></div>
+
+</div>
+
+
+<!-- SCANNER DASHBOARD -->
+
+<div class="card hidden" id="mainCard">
+
+<h2>Attendance Dashboard</h2>
+
+<div class="stats">
+
+<div class="stat">
+<strong id="total">0</strong>
+<small>REGISTERED</small>
+</div>
+
+<div class="stat">
+<strong id="checked">0</strong>
+<small>CHECKED IN</small>
+</div>
+
+<div class="stat">
+<strong id="pending">0</strong>
+<small>PENDING</small>
+</div>
+
+</div>
+
+<h3>📷 Scan Entry QR</h3>
+
+<div id="reader"></div>
+
+<button id="startButton" onclick="startScanner()">
+START QR SCANNER
+</button>
+
+<button id="stopButton"
+class="secondary hidden"
+onclick="stopScanner()">
+STOP CAMERA
+</button>
+
+<div id="scanMessage" class="hidden"></div>
+
+<h3>Manual Check-in</h3>
+
+<input id="manualId"
+placeholder="CC-CST000001">
+
+<button onclick="manualCheckIn()">
+VERIFY AND CHECK IN
+</button>
+
+<button class="secondary"
+onclick="refreshDashboard()">
+REFRESH DASHBOARD
+</button>
+
+<button class="danger"
+onclick="logout()">
+LOGOUT
+</button>
+
+</div>
+
+<div class="footer">
+COCKROACH CLUB • ENTRY MANAGEMENT
+</div>
+
+</div>
+
+
+<!-- FULL SCREEN RESULT -->
+
+<div class="entry" id="entryScreen">
+
+<div>
+
+<div class="symbol" id="symbol"></div>
+
+<h1 id="title"></h1>
+
+<h2 id="participant"></h2>
+
+<p>REGISTRATION ID</p>
+
+<h3 id="registrationId"></h3>
+
+<h3 id="status"></h3>
+
+<button onclick="closeEntry()">
+CONTINUE SCANNING
+</button>
+
+</div>
+
+</div>
+
+
+<script>
+
+/************************************************
+ CONFIGURATION
+************************************************/
+
+const API_URL =
+"https://script.google.com/macros/s/AKfycbyaTxecFqouKDA7p28YpIqjiG4vvYnOofJJim43B76JGROzFTQcGftKugpxP8kcVcig/exec";
+
+let token = "";
+let scanner = null;
+let busy = false;
+let starting = false;
+let stopping = false;
+let resultTimer = null;
+
+
+/************************************************
+ REQUEST ID
+************************************************/
+
+function requestId() {
+
+  if (crypto.randomUUID) {
+    return crypto.randomUUID();
+  }
+
+  throw new Error("Update your Chrome browser.");
+
+}
+
+
+/************************************************
+ JSONP READ REQUEST
+************************************************/
+
+function jsonp(action,params={}) {
+
+  return new Promise(function(resolve,reject) {
+
+    const id = requestId();
+
+    const key = "cb_" + id.replace(/-/g,"");
+
+    window.CCScannerCallbacks =
+      window.CCScannerCallbacks || {};
+
+    const script = document.createElement("script");
+
+    let timer;
+
+    function cleanup() {
+
+      clearTimeout(timer);
+
+      delete window.CCScannerCallbacks[key];
+
+      script.remove();
+
+    }
+
+    window.CCScannerCallbacks[key] =
+      function(data) {
+
+        cleanup();
+        resolve(data);
+
+      };
+
+    const query = new URLSearchParams({
+      action:action,
+      callback:"CCScannerCallbacks." + key,
+      ...params
+    });
+
+    script.onerror = function() {
+
+      cleanup();
+
+      reject(new Error(
+        "Unable to connect to Google Apps Script."
+      ));
+
+    };
+
+    script.src = API_URL + "?" + query.toString();
+
+    timer = setTimeout(function() {
+
+      cleanup();
+
+      reject(new Error(
+        "Server timeout. Please retry."
+      ));
+
+    },15000);
+
+    document.body.appendChild(script);
+
+  });
+
+}
+
+
+/************************************************
+ SEND POST REQUEST
+************************************************/
+
+async function postRequest(data) {
+
+  const id = requestId();
+
+  data.requestId = id;
+
+  // Cross-origin no-cors POST.
+  // Response is intentionally opaque.
+  // Read actual result from separate JSONP poll.
+
+  await fetch(API_URL,{
+    method:"POST",
+    mode:"no-cors",
+    redirect:"follow",
+    headers:{
+      "Content-Type":"text/plain;charset=UTF-8"
+    },
+    body:JSON.stringify(data)
+  });
+
+  return await pollRequest(id);
+
+}
+
+
+/************************************************
+ POLL RESULT
+************************************************/
+
+async function pollRequest(id) {
+
+  for (let i=0;i<35;i++) {
+
+    await new Promise(function(resolve) {
+      setTimeout(resolve,600);
+    });
+
+    const result = await jsonp(
+      "poll",
+      {requestId:id}
+    );
+
+    if (!result.pending) {
+      return result;
+    }
+
+  }
+
+  throw new Error(
+    "No server confirmation received. Check your connection."
+  );
+
+}
+
+
+/************************************************
+ LOGIN
+************************************************/
+
+async function login() {
+
+  const pin =
+    document.getElementById("pin").value;
+
+  const button =
+    document.getElementById("loginButton");
+
+  if (!pin) {
+    alert("Enter your volunteer PIN.");
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "VERIFYING...";
+
+  try {
+
+    const result = await postRequest({
+      action:"login",
+      pin:pin
+    });
+
+    if (!result.success) {
+      throw new Error(result.message);
+    }
+
+    token = result.token;
+
+    document.getElementById("loginCard")
+      .classList.add("hidden");
+
+    document.getElementById("mainCard")
+      .classList.remove("hidden");
+
+    document.getElementById("pin").value = "";
+
+    await refreshDashboard();
+
+  } catch(error) {
+
+    showMessage(
+      "loginMessage",
+      error.message,
+      "error"
+    );
+
+  } finally {
+
+    button.disabled = false;
+    button.textContent = "LOGIN";
+
+  }
+
+}
+
+
+/************************************************
+ REFRESH DASHBOARD
+************************************************/
+
+async function refreshDashboard() {
+
+  if (!token) return;
+
+  try {
+
+    const data = await jsonp(
+      "dashboard",
+      {token:token}
+    );
+
+    if (!data.success) {
+      throw new Error(data.message);
+    }
+
+    document.getElementById("total")
+      .textContent = data.total;
+
+    document.getElementById("checked")
+      .textContent = data.checkedIn;
+
+    document.getElementById("pending")
+      .textContent = data.pending;
+
+  } catch(error) {
+
+    showMessage(
+      "scanMessage",
+      error.message,
+      "error"
+    );
+
+    if (/session expired/i.test(error.message)) {
+      logout();
+    }
+
+  }
+
+}
+
+
+/************************************************
+ START CAMERA
+************************************************/
+
+async function startScanner() {
+
+  if (
+    !token ||
+    scanner ||
+    starting ||
+    stopping ||
+    busy
+  ) return;
+
+  if (typeof Html5Qrcode === "undefined") {
+
+    showMessage(
+      "scanMessage",
+      "QR library could not load. Check internet.",
+      "error"
+    );
+
+    return;
+
+  }
+
+  if (
+    !navigator.mediaDevices ||
+    !navigator.mediaDevices.getUserMedia
+  ) {
+
+    showMessage(
+      "scanMessage",
+      "Camera unavailable. Open this site on HTTPS Chrome.",
+      "error"
+    );
+
+    return;
+
+  }
+
+  starting = true;
+
+  const current =
+    new Html5Qrcode("reader");
+
+  scanner = current;
+
+  try {
+
+    await current.start(
+
+      {facingMode:"environment"},
+
+      {
+        fps:10,
+        qrbox:{width:230,height:230}
+      },
+
+      async function(decodedText) {
+
+        if (busy) return;
+
+        const id = decodedText.trim();
+
+        if (!/^CC-CST[0-9]{6}$/.test(id)) {
+
+          showMessage(
+            "scanMessage",
+            "INVALID COCKROACH CLUB QR CODE",
+            "error"
+          );
+
+          return;
+
+        }
+
+        busy = true;
+
+        await stopScanner();
+
+        await verifyEntry(id);
+
+      },
+
+      function() {}
+
+    );
+
+    document.getElementById("startButton")
+      .classList.add("hidden");
+
+    document.getElementById("stopButton")
+      .classList.remove("hidden");
+
+  } catch(error) {
+
+    scanner = null;
+
+    showMessage(
+      "scanMessage",
+      "CAMERA ERROR: " + error,
+      "error"
+    );
+
+  } finally {
+
+    starting = false;
+
+  }
+
+}
+
+
+/************************************************
+ STOP CAMERA
+************************************************/
+
+async function stopScanner() {
+
+  if (starting) {
+
+    await new Promise(function(resolve) {
+
+      function wait() {
+
+        if (starting) {
+          setTimeout(wait,100);
+        } else {
+          resolve();
+        }
+
+      }
+
+      wait();
+
+    });
+
+  }
+
+  if (!scanner || stopping) return;
+
+  stopping = true;
+
+  const current = scanner;
+
+  try {
+
+    await current.stop();
+    await current.clear();
+
+  } catch(error) {
+
+    console.log(error);
+
+  } finally {
+
+    scanner = null;
+    stopping = false;
+
+    document.getElementById("startButton")
+      .classList.remove("hidden");
+
+    document.getElementById("stopButton")
+      .classList.add("hidden");
+
+  }
+
+}
+
+
+/************************************************
+ CHECK-IN
+************************************************/
+
+async function verifyEntry(id) {
+
+  try {
+
+    const result = await postRequest({
+
+      action:"checkin",
+      token:token,
+      registrationId:id
+
+    });
+
+    if (result.duplicate) {
+
+      showEntry(
+        "duplicate",
+        "✖",
+        "ALREADY CHECKED IN",
+        result.name,
+        id,
+        "DUPLICATE SCAN"
+      );
+
+    } else if (result.success) {
+
+      showEntry(
+        "approved",
+        "✔",
+        "ENTRY APPROVED",
+        result.name,
+        id,
+        result.checkin || "ATTENDANCE MARKED"
+      );
+
+    } else {
+
+      showEntry(
+        "invalid",
+        "!",
+        "ENTRY NOT VERIFIED",
+        result.name || "Unknown Participant",
+        id,
+        result.message
+      );
+
+    }
+
+    await refreshDashboard();
+
+  } catch(error) {
+
+    busy = false;
+
+    showMessage(
+      "scanMessage",
+      error.message,
+      "error"
+    );
+
+  }
+
+}
+
+
+/************************************************
+ DISPLAY RESULT
+************************************************/
+
+function showEntry(
+  type,
+  symbol,
+  title,
+  name,
+  id,
+  status
+) {
+
+  clearTimeout(resultTimer);
+
+  const screen =
+    document.getElementById("entryScreen");
+
+  screen.className = "entry " + type;
+
+  document.getElementById("symbol")
+    .textContent = symbol;
+
+  document.getElementById("title")
+    .textContent = title;
+
+  document.getElementById("participant")
+    .textContent = name || "";
+
+  document.getElementById("registrationId")
+    .textContent = id || "";
+
+  document.getElementById("status")
+    .textContent = status || "";
+
+  resultTimer = setTimeout(
+    closeEntry,
+    5000
+  );
+
+}
+
+
+/************************************************
+ CLOSE RESULT AND RESTART CAMERA
+************************************************/
+
+function closeEntry() {
+
+  clearTimeout(resultTimer);
+
+  document.getElementById("entryScreen")
+    .className = "entry";
+
+  busy = false;
+
+  if (token) {
+    startScanner();
+  }
+
+}
+
+
+/************************************************
+ MANUAL ENTRY
+************************************************/
+
+async function manualCheckIn() {
+
+  const input =
+    document.getElementById("manualId");
+
+  const id = input.value.trim().toUpperCase();
+
+  if (!id) {
+    alert("Enter registration ID.");
+    return;
+  }
+
+  if (!/^CC-CST[0-9]{6}$/.test(id)) {
+    alert("Invalid registration ID format.");
+    return;
+  }
+
+  busy = true;
+
+  input.value = "";
+
+  await verifyEntry(id);
+
+}
+
+
+/************************************************
+ MESSAGE
+************************************************/
+
+function showMessage(id,message,type) {
+
+  const element =
+    document.getElementById(id);
+
+  element.textContent = message;
+  element.className = "message " + type;
+
+}
+
+
+/************************************************
+ LOGOUT
+************************************************/
+
+async function logout() {
+
+  clearTimeout(resultTimer);
+
+  await stopScanner();
+
+  token = "";
+  busy = false;
+
+  document.getElementById("mainCard")
+    .classList.add("hidden");
+
+  document.getElementById("loginCard")
+    .classList.remove("hidden");
+
+  document.getElementById("pin").value = "";
+
+  document.getElementById("entryScreen")
+    .className = "entry";
+
+}
+
+</script>
+
+</body>
+</html>
